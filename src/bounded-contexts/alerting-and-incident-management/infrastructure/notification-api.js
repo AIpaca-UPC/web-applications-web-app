@@ -36,12 +36,16 @@ export class NotificationApi extends BaseApi {
     }
 
     /**
+     * Records that a notice was read.
+     *
+     * The platform exposes this as its own transition and not as an edit of the notice: the
+     * moment it was read is the platform's to record, so nothing else travels.
+     *
      * @param {string} id - Notification identifier.
-     * @param {Object} resource - Notification resource with updated data.
-     * @returns {Promise<Object>} Updated notification resource.
+     * @returns {Promise<Object>} Notification resource, now read.
      */
-    async updateNotification(id, resource) {
-        const response = await this.#notificationsEndpoint.update(id, resource)
+    async markAsRead(id) {
+        const response = await this.http.patch(`${notificationsEndpointPath}/${id}/read`)
         return response.data
     }
 }
