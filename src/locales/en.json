@@ -316,6 +316,21 @@
     "confirmDelete": "Yes, cancel"
   },
   "access": {
+    "signIn": {
+      "eyebrow": "SIGN IN",
+      "title": "Welcome back",
+      "description": "Enter your credentials to open your workspace.",
+      "username": "Username",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "errors": {
+        "invalidCredentials": "Invalid username or password.",
+        "noProfile": "This account has no profile yet. Ask an administrator to create one.",
+        "usernameTaken": "That username is already taken.",
+        "unavailable": "The platform is not responding. Try again in a moment."
+      }
+    },
     "tagline": "Peace of mind on every trip.",
     "eyebrow": "ROLE PREVIEW",
     "title": "Explore Rumbo",

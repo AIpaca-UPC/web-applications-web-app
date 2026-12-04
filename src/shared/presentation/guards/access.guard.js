@@ -1,8 +1,9 @@
 import { AccessRole } from '../../domain/access-role.js'
 import { moduleCatalog } from '../../domain/module-catalog.js'
 import accessProfileStore from '../../application/access-profile.store.js'
+import authStore from '@/bounded-contexts/identity-and-access-management/application/auth.store.js'
 
-/** Paths reachable without having chosen a role. */
+/** Paths reachable without having signed in. */
 const PUBLIC_PATHS = ['/access']
 
 /** Roles allowed on paths that are not workspaces of the catalog. */
@@ -30,24 +31,28 @@ function rolesFor(path) {
 /**
  * Registers the navigation guard that routes each access role to its own experience.
  *
- * A path that declares no roles is allowed through. This filter decides what the interface
- * presents, so it must never be the thing that blocks a workspace it does not know about.
+ * Two questions are asked in order, and they are different questions: whether there is anyone
+ * on the other side, which Identity & Access Management answers, and what that person is
+ * allowed to see, which the role of their profile answers. A path that declares no roles is
+ * allowed through, because this filter decides what the interface presents and must never be
+ * the thing that blocks a workspace it does not know about.
  *
  * @param {import('vue-router').Router} router - The application router.
  */
 export function registerAccessGuard(router) {
     router.beforeEach((to) => {
-        const accessProfile = accessProfileStore()
-
         if (PUBLIC_PATHS.includes(to.path)) return true
 
-        if (!accessProfile.hasProfile) {
+        const auth = authStore()
+
+        if (!auth.isAuthenticated) {
             const isDefaultTarget = to.path === '/' || to.path === '/home'
             return isDefaultTarget
                 ? { name: 'access' }
                 : { name: 'access', query: { redirect: to.fullPath } }
         }
 
+        const accessProfile = accessProfileStore()
         const allowed = rolesFor(to.path)
         if (!allowed || allowed.includes(accessProfile.role)) return true
 
