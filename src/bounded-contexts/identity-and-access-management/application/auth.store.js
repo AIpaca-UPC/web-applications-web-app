@@ -116,25 +116,49 @@ const authStore = defineStore('auth', () => {
     }
 
     /**
-     * Registers an account. It does not open a session: the person signs in afterwards.
+     * Registers a person and opens their session.
      *
-     * @param {string} username - Name the person will sign in with.
-     * @param {string} password - Password in clear text, at least 8 characters.
-     * @returns {Promise<boolean>} Whether the account was registered.
+     * Three steps, in this order: Identity & Access Management creates the account, Profiles
+     * records who its owner is, and the session opens. The order matters because a profile
+     * points at an account, so the account has to exist first; and the session opens last,
+     * because signing in without a profile would be refused.
+     *
+     * @param {Object} registration - What the person typed.
+     * @param {string} registration.username - Name they will sign in with.
+     * @param {string} registration.password - Password in clear text, at least 8 characters.
+     * @param {string} registration.firstName - First name.
+     * @param {string} registration.lastName - Last name.
+     * @param {string} registration.phoneNumber - Mobile number, nine digits.
+     * @param {'TUTOR'|'DRIVER'} registration.profileType - Role in the service.
+     * @returns {Promise<boolean>} Whether the session was opened.
      */
-    async function signUp(username, password) {
+    async function register(registration) {
+        const { username, password, ...person } = registration
         working.value = true
         error.value = null
 
+        let account
         try {
-            await iamApi.signUp({ username, password })
-            return true
+            account = await iamApi.signUp({ username, password })
         } catch (caught) {
-            error.value = caught?.response?.status === 409 ? 'usernameTaken' : 'unavailable'
-            return false
-        } finally {
+            const status = caught?.response?.status
+            error.value = status === 409 ? 'usernameTaken' : status === 400 ? 'invalidData' : 'unavailable'
             working.value = false
+            return false
         }
+
+        try {
+            await ProfilesContextFacade.createProfileFor(account.id, person)
+        } catch {
+            // The account exists but its owner is not recorded. Saying so is more useful than
+            // a generic failure: the person knows their username is taken by themselves.
+            error.value = 'profileFailed'
+            working.value = false
+            return false
+        }
+
+        working.value = false
+        return signIn(username, password)
     }
 
     /** Closes the session and returns the application to the access screen. */
@@ -152,7 +176,7 @@ const authStore = defineStore('auth', () => {
         isAuthenticated,
         displayName,
         signIn,
-        signUp,
+        register,
         signOut,
     }
 })

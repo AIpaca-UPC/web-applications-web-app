@@ -316,6 +316,34 @@
     "confirmDelete": "Yes, cancel"
   },
   "access": {
+    "register": {
+      "eyebrow": "CREATE ACCOUNT",
+      "title": "Join Rumbo",
+      "description": "Create your account and tell us who you are in the service.",
+      "role": "I am a",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phoneNumber": "Mobile phone",
+      "phoneHint": "Nine digits, without the country code.",
+      "username": "Username",
+      "password": "Password",
+      "passwordHint": "At least 8 characters.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "errors": {
+        "usernameTaken": "That username is already taken.",
+        "invalidData": "Check your data: the username needs at least 3 characters and the password at least 8.",
+        "profileFailed": "Your account was created, but your profile could not be saved. Please contact support.",
+        "unavailable": "The platform is not responding. Try again in a moment."
+      }
+    },
+    "switch": {
+      "noAccount": "Don’t have an account?",
+      "toRegister": "Create one",
+      "haveAccount": "Already have an account?",
+      "toSignIn": "Sign in"
+    },
+
     "signIn": {
       "eyebrow": "SIGN IN",
       "title": "Welcome back",

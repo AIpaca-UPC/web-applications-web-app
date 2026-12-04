@@ -316,6 +316,33 @@
     "confirmDelete": "Sí, cancelar"
   },
   "access": {
+    "register": {
+      "eyebrow": "CREAR CUENTA",
+      "title": "Únete a Rumbo",
+      "description": "Crea tu cuenta y cuéntanos quién eres en el servicio.",
+      "role": "Soy",
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "phoneNumber": "Celular",
+      "phoneHint": "Nueve dígitos, sin el código de país.",
+      "username": "Usuario",
+      "password": "Contraseña",
+      "passwordHint": "Al menos 8 caracteres.",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta…",
+      "errors": {
+        "usernameTaken": "Ese usuario ya está registrado.",
+        "invalidData": "Revisa tus datos: el usuario necesita al menos 3 caracteres y la contraseña al menos 8.",
+        "profileFailed": "Tu cuenta se creó, pero no se pudo guardar tu perfil. Escribe a soporte.",
+        "unavailable": "La plataforma no responde. Inténtalo en un momento."
+      }
+    },
+    "switch": {
+      "noAccount": "¿No tienes cuenta?",
+      "toRegister": "Crea una",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "toSignIn": "Inicia sesión"
+    },
     "signIn": {
       "eyebrow": "INICIAR SESIÓN",
       "title": "Bienvenido de vuelta",
