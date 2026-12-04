@@ -44,6 +44,17 @@ export class TripsApi extends BaseApi {
      * @param {Object} resource - Trip resource with its stops.
      * @returns {Promise<Object>} Updated trip resource.
      */
+    /**
+     * Generates the trip of a published route for one service day.
+     *
+     * @param {{routeId: number, serviceDate: string}} resource - Route and day, as YYYY-MM-DD.
+     * @returns {Promise<Object>} The trip generated, with its stops and students.
+     */
+    async generateTrip(resource) {
+        const response = await this.#tripsEndpoint.create(resource)
+        return response.data
+    }
+
     async updateTrip(id, resource) {
         const response = await this.#tripsEndpoint.update(id, resource)
         return response.data

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { TripsApi } from '../infrastructure/trips-api.js'
 import { TripAssembler } from '../infrastructure/trip.assembler.js'
+import { RoutesContextFacade } from '../infrastructure/routes-context-facade.js'
 import notificationStore from '@/bounded-contexts/alerting-and-incident-management/application/notification.store.js'
 import { JourneyEvent } from '@/bounded-contexts/alerting-and-incident-management/domain/model/notification-type.js'
 import i18n from '@/i18n.js'
@@ -214,6 +215,41 @@ const tripsStore = defineStore('trips', () => {
         return persist(trip)
     }
 
+    /**
+     * Routes a trip can be generated from, as Route & Trip Planning reports them.
+     *
+     * @returns {Promise<{id: number, name: string, shift: string, days: string[]}[]>}
+     */
+    async function publishedRoutes() {
+        try {
+            return await RoutesContextFacade.publishedRoutes()
+        } catch (error) {
+            registerError(error)
+            return []
+        }
+    }
+
+    /**
+     * Generates the trip of a route for one service day.
+     *
+     * Whether the route runs that day and whether its trip already exists are the platform's to
+     * decide: the screen may check first to save a request, but the answer that counts is the
+     * one that comes back, and its reason is returned so the screen can say it in words.
+     *
+     * @param {number} routeId - Published route.
+     * @param {string} serviceDate - Day, as YYYY-MM-DD.
+     * @returns {Promise<{ok: boolean, reason?: string}>} Outcome, with the platform's reason when refused.
+     */
+    async function generateTrip(routeId, serviceDate) {
+        try {
+            await tripsApi.generateTrip({ routeId: Number(routeId), serviceDate })
+            await fetchTrips(true)
+            return { ok: true }
+        } catch (error) {
+            return { ok: false, reason: error?.response?.data?.title ?? 'Unavailable' }
+        }
+    }
+
     function clearErrors() {
         errors.value = []
     }
@@ -234,6 +270,8 @@ const tripsStore = defineStore('trips', () => {
         skipStop,
         completeTrip,
         cancelTrip,
+        publishedRoutes,
+        generateTrip,
         clearErrors,
         authorizedStudentIds,
         tripsForTutor,

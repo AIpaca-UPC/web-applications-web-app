@@ -1,13 +1,17 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import tripsStore from '../../application/trip.store.js'
 import { TripStatus } from '../../domain/model/trip-status.js'
+import GenerateTripDialog from '../components/generate-trip-dialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const trips = tripsStore()
+
+/** Whether the dialog that generates a trip is open. */
+const generating = ref(false)
 
 /**
  * Severity used by the status tag of a trip.
@@ -42,15 +46,24 @@ onMounted(() => trips.fetchTrips())
         <h1 class="trips-title">{{ t('trips.list.title') }}</h1>
         <p class="trips-subtitle">{{ t('trips.list.subtitle') }}</p>
       </div>
-      <pv-button
-          icon="pi pi-refresh"
-          :label="t('trips.actions.refresh')"
-          severity="secondary"
-          outlined
-          :loading="trips.loading"
-          @click="trips.fetchTrips(true)"
-      />
+      <div class="trips-actions">
+        <pv-button
+            icon="pi pi-refresh"
+            :label="t('trips.actions.refresh')"
+            severity="secondary"
+            outlined
+            :loading="trips.loading"
+            @click="trips.fetchTrips(true)"
+        />
+        <pv-button
+            icon="pi pi-calendar-plus"
+            :label="t('trips.generate.action')"
+            @click="generating = true"
+        />
+      </div>
     </header>
+
+    <GenerateTripDialog v-model:visible="generating" />
 
     <ul v-if="trips.tripsCount" class="trip-list">
       <li v-for="trip in trips.trips" :key="trip.id" class="trip-card">
@@ -105,6 +118,12 @@ onMounted(() => trips.fetchTrips())
   gap: 1rem;
   align-items: flex-start;
   justify-content: space-between;
+}
+
+.trips-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .trips-title {
