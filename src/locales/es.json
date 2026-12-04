@@ -316,6 +316,21 @@
     "confirmDelete": "Sí, cancelar"
   },
   "access": {
+    "signIn": {
+      "eyebrow": "INICIAR SESIÓN",
+      "title": "Bienvenido de vuelta",
+      "description": "Ingresa tus credenciales para abrir tu espacio de trabajo.",
+      "username": "Usuario",
+      "password": "Contraseña",
+      "submit": "Ingresar",
+      "submitting": "Ingresando…",
+      "errors": {
+        "invalidCredentials": "Usuario o contraseña incorrectos.",
+        "noProfile": "Esta cuenta todavía no tiene un perfil. Pide que te creen uno.",
+        "usernameTaken": "Ese usuario ya está registrado.",
+        "unavailable": "La plataforma no responde. Inténtalo en un momento."
+      }
+    },
     "tagline": "Tranquilidad en cada trayecto.",
     "eyebrow": "VISTA POR ROL",
     "title": "Explora Rumbo",
