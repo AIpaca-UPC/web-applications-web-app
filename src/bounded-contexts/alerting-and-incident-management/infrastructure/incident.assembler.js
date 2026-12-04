@@ -14,7 +14,7 @@ export class IncidentAssembler {
         }
         let resources = response.data instanceof Array ? response.data : response.data['incidents'];
 
-        return resources.map((resource) => { this.toEntityFormResource(resource); });
+        return (resources ?? []).map((resource) => this.toEntityFormResource(resource));
     }
 
 }

@@ -15,6 +15,11 @@ export const ProfileType = Object.freeze({
  * Maps profile resources to Tutor or Driver entities and vice versa,
  * using the profileType discriminator.
  *
+ * This is the edge where the platform's wording is translated into this context's: the
+ * platform sends one full name and writes the type as "Driver", while the domain here works
+ * with a first and a last name and with TUTOR and DRIVER. Nothing past this class learns
+ * that the two disagree.
+ *
  * @class ProfileAssembler
  */
 export class ProfileAssembler {
@@ -23,12 +28,15 @@ export class ProfileAssembler {
      * @returns {Tutor|Driver} Profile entity.
      */
     static toEntityFromResource(resource) {
+        const [firstName = '', ...lastNames] = String(resource.fullName ?? '').trim().split(/\s+/)
         const attributes = {
             ...resource,
+            firstName: resource.firstName ?? firstName,
+            lastName: resource.lastName ?? lastNames.join(' '),
             id: resource.id != null ? String(resource.id) : null,
             accountId: resource.accountId != null ? String(resource.accountId) : null,
         }
-        return resource.profileType === ProfileType.DRIVER
+        return String(resource.profileType ?? '').toUpperCase() === ProfileType.DRIVER
             ? new Driver(attributes)
             : new Tutor(attributes)
     }
