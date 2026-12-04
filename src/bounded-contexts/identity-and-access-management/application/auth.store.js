@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { IamApi } from '../infrastructure/iam-api.js'
 import { AuthenticatedUserAssembler } from '../infrastructure/authenticated-user.assembler.js'
 import { AuthenticatedUser } from '../domain/model/authenticated-user.js'
+import { ProfilesContextFacade } from '../infrastructure/profiles-context-facade.js'
 import { setAccessToken } from '@/shared/application/access-token.js'
 import accessProfileStore from '@/shared/application/access-profile.store.js'
 
