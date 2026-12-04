@@ -1,6 +1,20 @@
 <script setup>
+import { ref } from 'vue'
 import LanguageSwitcher from '../components/language-switcher.vue'
 import SignInForm from '@/bounded-contexts/identity-and-access-management/presentation/components/sign-in-form.vue'
+import RegisterForm from '@/bounded-contexts/identity-and-access-management/presentation/components/register-form.vue'
+import authStore from '@/bounded-contexts/identity-and-access-management/application/auth.store.js'
+
+const auth = authStore()
+
+/** @type {import('vue').Ref<'signIn'|'register'>} Which of the two forms is shown. */
+const mode = ref('signIn')
+
+/** Swaps forms, forgetting the error of the one being left so it does not show on the other. */
+function switchTo(next) {
+  auth.error = null
+  mode.value = next
+}
 </script>
 
 <template>
@@ -22,7 +36,19 @@ import SignInForm from '@/bounded-contexts/identity-and-access-management/presen
       </div>
 
       <div class="access-panel-body">
-        <SignInForm />
+        <SignInForm v-if="mode === 'signIn'" />
+        <RegisterForm v-else />
+
+        <p class="access-switch">
+          <template v-if="mode === 'signIn'">
+            {{ $t('access.switch.noAccount') }}
+            <button type="button" @click="switchTo('register')">{{ $t('access.switch.toRegister') }}</button>
+          </template>
+          <template v-else>
+            {{ $t('access.switch.haveAccount') }}
+            <button type="button" @click="switchTo('signIn')">{{ $t('access.switch.toSignIn') }}</button>
+          </template>
+        </p>
       </div>
     </section>
   </div>
@@ -120,6 +146,28 @@ import SignInForm from '@/bounded-contexts/identity-and-access-management/presen
   max-width: 28rem;
   width: 100%;
   align-self: center;
+}
+
+.access-switch {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--rumbo-muted);
+}
+
+.access-switch button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rumbo-teal);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.access-switch button:hover,
+.access-switch button:focus-visible {
+  text-decoration: underline;
 }
 
 @media (max-width: 860px) {
