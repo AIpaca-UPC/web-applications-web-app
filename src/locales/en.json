@@ -343,7 +343,6 @@
       "haveAccount": "Already have an account?",
       "toSignIn": "Sign in"
     },
-
     "signIn": {
       "eyebrow": "SIGN IN",
       "title": "Welcome back",
@@ -434,7 +433,27 @@
     "noStudents": "No students expected at this stop",
     "completeHint": "Resolve every stop before closing the trip.",
     "untitledRoute": "Route without a name",
-    "notFound": "That trip could not be found."
+    "notFound": "That trip could not be found.",
+    "generate": {
+      "action": "Generate trip",
+      "title": "Generate a trip",
+      "hint": "Choose a published route and the day of service. The trip is created with its stops and the students expected at each one.",
+      "route": "Route",
+      "routePlaceholder": "Choose a route",
+      "noRoutes": "There are no published routes yet.",
+      "operates": "Runs on: {days}",
+      "date": "Service day",
+      "submit": "Generate trip",
+      "submitting": "Generating…",
+      "cancel": "Cancel",
+      "errors": {
+        "TripAlreadyGenerated": "That route already has a trip for that day.",
+        "RouteDoesNotOperateOnDate": "The route does not run on that day of the week.",
+        "RouteNotPublished": "The route must be published before a trip can be generated.",
+        "RouteNotFound": "The route no longer exists.",
+        "Unavailable": "The trip could not be generated. Try again in a moment."
+      }
+    }
   },
   "tripStatus": {
     "title": "My child's trip",
@@ -482,5 +501,26 @@
       "REGULAR": "Regular",
       "CRITICAL": "Critical"
     }
+  },
+  "reports": {
+    "title": "Incidents and delays",
+    "subtitle": "What has happened on the service, as the driver reported it.",
+    "open_link": "Incidents and delays",
+    "backToNotifications": "Notifications",
+    "refresh": "Refresh",
+    "incidents": "Incidents",
+    "delays": "Delays",
+    "openSummary": "{count} open incident(s).",
+    "open": "Open",
+    "resolved": "Resolved",
+    "resolve": "Mark resolved",
+    "delete": "Delete",
+    "reportedAt": "Reported {moment}",
+    "resolvedAt": "resolved {moment}",
+    "noIncidents": "No incidents have been reported.",
+    "noDelays": "No delays have been reported.",
+    "confirmResolve": "Once resolved, the incident can no longer be edited. Continue?",
+    "confirmDelete": "Delete this report?",
+    "error": "Some reports could not be loaded or saved."
   }
 }
