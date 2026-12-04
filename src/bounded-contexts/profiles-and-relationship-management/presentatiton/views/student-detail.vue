@@ -10,11 +10,19 @@ import Skeleton from 'primevue/skeleton';
 import Tag from 'primevue/tag';
 
 import useProfilesStore from '../../application/profiles.store.js';
+import useRelationshipsStore from '../../application/relationships.store.js';
+import accessProfileStore from '@/shared/application/access-profile.store.js';
 import { StudentStatus } from '../../domain/model/student.entity.js';
 
 const route = useRoute();
 const router = useRouter();
 const store = useProfilesStore();
+const relationships = useRelationshipsStore();
+const access = accessProfileStore();
+
+/** Outcome of the last data deletion request: null, 'sent' or the platform's reason. */
+const deletionOutcome = ref(null);
+const requestingDeletion = ref(false);
 
 const studentId = computed(() => String(route.params.id));
 
@@ -59,6 +67,20 @@ function editStudent() {
 }
 
 /**
+ * Files a request to remove this student's data.
+ *
+ * A child's data is not deleted with a button: the request is recorded and approved later,
+ * which is what the platform's data deletion requests model. Only the tutor sees this action.
+ */
+async function requestDeletion() {
+  if (!window.confirm('Se registrará una solicitud para eliminar los datos de este estudiante. ¿Continuar?')) return;
+  requestingDeletion.value = true;
+  const outcome = await relationships.requestDataDeletion(studentId.value);
+  requestingDeletion.value = false;
+  deletionOutcome.value = outcome.ok ? 'sent' : outcome.reason;
+}
+
+/**
  * Navigates back to the student list.
  */
 function navigateBack() {
@@ -97,14 +119,35 @@ function navigateBack() {
           </p>
         </div>
 
-        <Button
-            label="Editar"
-            icon="pi pi-pencil"
-            class="primary-action"
-            @click="editStudent"
-        />
+        <div class="header-actions">
+          <Button
+              label="Editar"
+              icon="pi pi-pencil"
+              class="primary-action"
+              @click="editStudent"
+          />
+          <Button
+              v-if="access.isTutor"
+              label="Solicitar eliminación de datos"
+              icon="pi pi-shield"
+              severity="danger"
+              outlined
+              :loading="requestingDeletion"
+              @click="requestDeletion"
+          />
+        </div>
 
       </header>
+
+      <Message v-if="deletionOutcome === 'sent'" severity="success">
+        Solicitud registrada. Los datos se eliminarán cuando la solicitud sea aprobada.
+      </Message>
+      <Message v-else-if="deletionOutcome === 'AuthorizedTutorRequired'" severity="warn">
+        Solo un tutor autorizado sobre este estudiante puede solicitar la eliminación de sus datos.
+      </Message>
+      <Message v-else-if="deletionOutcome" severity="error">
+        No se pudo registrar la solicitud. Inténtalo en un momento.
+      </Message>
 
       <Card class="detail-card">
         <template #title>
@@ -164,6 +207,12 @@ function navigateBack() {
 </template>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .page {
   padding: 32px;
   max-width: 960px;

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { RelationshipsApi } from '../infrastructure/relationships-api.js';
+import accessProfileStore from '@/shared/application/access-profile.store.js';
 import { TutorStudentRelationshipAssembler } from '../infrastructure/tutor-student-relationship.assembler.js';
 
 import { TutorStudentRelationship } from '../domain/model/tutor-student-relationship.entity.js';
@@ -192,7 +193,34 @@ const useRelationshipsStore = defineStore('relationships', () => {
         }
     }
 
+    /**
+     * Files, as the signed-in tutor, a request to remove a student's data.
+     *
+     * A child's data is never deleted outright: the request is recorded and approved later, so
+     * removing it is a decision someone can account for. Only a tutor authorized over the student
+     * may file it, and the platform checks that again on its side.
+     *
+     * @param {string|number} studentId - Student whose data should be removed.
+     * @returns {Promise<{ok: boolean, reason?: string}>} Outcome, with the platform's reason when refused.
+     */
+    async function requestDataDeletion(studentId) {
+        const access = accessProfileStore();
+        if (!access.isTutor || !access.profileId) return { ok: false, reason: 'AuthorizedTutorRequired' };
+
+        try {
+            await relationshipsApi.requestDataDeletion({
+                requestedByProfileId: Number(access.profileId),
+                studentId: Number(studentId),
+            });
+            return { ok: true };
+        } catch (error) {
+            registerError(error);
+            return { ok: false, reason: error?.response?.data?.title ?? 'Unavailable' };
+        }
+    }
+
     return {
+        requestDataDeletion,
         relationships,
         errors,
 

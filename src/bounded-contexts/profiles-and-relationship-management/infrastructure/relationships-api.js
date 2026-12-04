@@ -2,6 +2,8 @@ import { BaseApi } from '../../../shared/infrastructure/base-api.js';
 import { BaseEndpoint } from '../../../shared/infrastructure/base-endpoint.js';
 
 const relationshipsApiUrl = import.meta.env.VITE_RELATIONSHIPS_API_BASE_URL;
+const dataDeletionRequestsEndpointPath =
+    import.meta.env.VITE_RELATIONSHIPS_DATA_DELETION_REQUESTS_ENDPOINT_PATH || '/data-deletion-requests';
 const tutorStudentsEndpointPath =
     import.meta.env.VITE_RELATIONSHIPS_TUTOR_STUDENTS_ENDPOINT_PATH || '/tutor-student-relationships';
 
@@ -85,5 +87,15 @@ export class RelationshipsApi extends BaseApi {
      */
     revokeTutor(relationshipId, resource) {
         return this.#relationshipsEndpoint.update(relationshipId, resource);
+    }
+
+    /**
+     * Files a request to remove a student's data.
+     *
+     * @param {{requestedByProfileId: number, studentId: number}} resource - Who asks, and for whom.
+     * @returns {Promise<import('axios').AxiosResponse>} The request filed.
+     */
+    requestDataDeletion(resource) {
+        return this.http.post(dataDeletionRequestsEndpointPath, resource);
     }
 }
