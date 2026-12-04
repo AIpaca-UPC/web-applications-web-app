@@ -1,6 +1,6 @@
 <script setup>
 import { useI18n } from "vue-i18n";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Incident } from "../../domain/model/incident.entity.js";
 import useIncidentStore from "../../application/incident.store.js";
 
@@ -13,26 +13,31 @@ const emit = defineEmits(['close']);
 const form = ref({
   title: '',
   message: '',
-  priority: t('incidentForm.priority'),
+  priority: 'REGULAR',
 });
 
-const priorityOptions = [t('incidentForm.regular'), t('incidentForm.important'), t('incidentForm.critical')];
+// The platform stores what a priority means, not how it reads: the code travels, the
+// translated label is only what the person sees.
+const priorityOptions = computed(() => [
+  { label: t('incidentForm.regular'), value: 'REGULAR' },
+  { label: t('incidentForm.important'), value: 'IMPORTANT' },
+  { label: t('incidentForm.critical'), value: 'CRITICAL' },
+]);
 
 const saveIncident = () => {
   if (!form.value.title || !form.value.message) return;
 
   const incident = new Incident({
-    id: Date.now(),
-    title: form.value.title,
-    message: form.value.message,
+    title: form.value.title.trim(),
+    message: form.value.message.trim(),
     priority: form.value.priority,
     studentIds: [],
-    createdAt: new Date().toISOString()
   });
 
   addIncident(incident);
   emit('close', true);
 };
+
 
 const closeModal = () => {
   emit('close', false);
@@ -72,6 +77,8 @@ const closeModal = () => {
         <pv-select
             v-model="form.priority"
             :options="priorityOptions"
+            option-label="label"
+            option-value="value"
             class="w-full custom-select"
             :placeholder="t('incidentForm.priority-placeholder')"
         />

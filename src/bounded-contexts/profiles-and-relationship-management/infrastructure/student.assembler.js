@@ -6,6 +6,9 @@ import {
 /**
  * Maps student API resources to domain entities and vice versa.
  *
+ * The platform sends one full name and writes the status as "Active"; this class splits the
+ * name and normalizes the status, so the domain keeps its own vocabulary.
+ *
  * @class StudentAssembler
  */
 export class StudentAssembler {
@@ -16,13 +19,14 @@ export class StudentAssembler {
      * @returns {Student} Student entity.
      */
     static toEntityFromResource(resource) {
+        const [firstName = '', ...lastNames] = String(resource.fullName ?? '').trim().split(/\s+/);
         return new Student({
             id: resource.id == null ? null : String(resource.id),
-            firstName: resource.firstName,
-            lastName: resource.lastName,
+            firstName: resource.firstName ?? firstName,
+            lastName: resource.lastName ?? lastNames.join(' '),
             birthDate: resource.birthDate,
             schoolName: resource.schoolName,
-            status: this.toStudentStatus(resource.status)
+            status: this.toStudentStatus(String(resource.status ?? '').toUpperCase())
         });
     }
 
@@ -58,7 +62,7 @@ export class StudentAssembler {
     /**
      * Builds the resource payload sent to the API.
      *
-     * The id is excluded because MockAPI assigns it
+     * The id is excluded because the platform assigns it
      * on creation and receives it in the URL on update.
      *
      * @param {Student} entity - Student entity.
@@ -77,7 +81,7 @@ export class StudentAssembler {
     /**
      * Converts an API status into a valid StudentStatus.
      *
-     * @param {string} status - Status received from the API.
+     * @param {string} status - Status received from the API, already in upper case.
      * @returns {string} Valid student status.
      * @throws {Error} If the status is not supported.
      */

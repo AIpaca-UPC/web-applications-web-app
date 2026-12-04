@@ -54,6 +54,9 @@ const notificationStore = defineStore('notifications', () => {
     /**
      * Records that the recipient opened a notice.
      *
+     * The entity is marked first so the screen reacts at once; the platform then records the
+     * moment on its own side, because when a notice was read is not the client's to declare.
+     *
      * @param {string} id - Notification identifier.
      * @returns {Promise<boolean>} Whether it was marked and saved.
      */
@@ -61,9 +64,7 @@ const notificationStore = defineStore('notifications', () => {
         const notice = notifications.value.find((candidate) => candidate.id === String(id))
         if (!notice?.markAsRead()) return false
         try {
-            await notificationApi.updateNotification(
-                notice.id, NotificationAssembler.toResourceFromEntity(notice),
-            )
+            await notificationApi.markAsRead(notice.id)
             return true
         } catch (error) {
             registerError(error)
