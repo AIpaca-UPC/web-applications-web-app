@@ -1,0 +1,1005 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+title Rumbo — Frontend (Vue 3) class diagram
+
+package "Identity & Access Management Bounded Context" as iam {
+  package "Domain" as iam_domain {
+    class AuthenticatedUser <<entity>> {
+      - id
+      - username
+      - profileId
+      - fullName
+      - profileType
+      + hasProfile: getter
+      + displayName: getter
+    }
+  }
+  package "Infrastructure" as iam_infrastructure {
+    class AuthenticatedUserAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+    }
+    class IamApi <<api>> {
+      + signUp(resource)
+      + signIn(resource)
+    }
+    IamApi --|> BaseApi
+    class ProfilesContextFacade <<facade>> {
+      + {static} createProfileFor(accountId, firstName, lastName, phoneNumber, profileType)
+    }
+  }
+  package "Application" as iam_application {
+    class AuthStore <<store>> {
+      - user
+      - working
+      - error
+      - isAuthenticated
+      - displayName
+      + signIn()
+      + register()
+      + signOut()
+    }
+  }
+  package "Presentation" as iam_presentation {
+    class RegisterForm <<component>>
+    class SignInForm <<component>>
+  }
+}
+
+package "Profiles & Relationship Management Bounded Context" as profiles {
+  package "Domain" as profiles_domain {
+    class Driver <<entity>> {
+      - accountId
+      - phoneNumber
+    }
+    Driver --|> Person
+    abstract class Person {
+      - id
+      - firstName
+      - lastName
+      + fullName: getter
+      + initials: getter
+      + name: getter
+    }
+    class Student <<entity>> {
+      - birthDate
+      - schoolName
+      - status
+    }
+    Student --|> Person
+    enum StudentStatus {
+      ACTIVE
+      INACTIVE
+    }
+    class TutorStudentRelationship <<entity>> {
+      - id
+      - tutorProfileId
+      - studentId
+      - authorizedByProfileId
+      - relationshipType
+      - authorizedAt
+      - revokedAt
+      - authorizationStatus
+      + isAuthorized: getter
+      + isRevoked: getter
+      + grants(tutorProfileId, studentId)
+      + authorizes(tutorProfileId)
+    }
+    enum AuthorizationStatus {
+      AUTHORIZED
+      REVOKED
+    }
+    enum RelationshipType {
+      MOTHER
+      FATHER
+      LEGAL_GUARDIAN
+      OTHER
+    }
+    class Tutor <<entity>> {
+      - accountId
+      - phoneNumber
+    }
+    Tutor --|> Person
+  }
+  package "Infrastructure" as profiles_infrastructure {
+    class ProfileAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResponse(response)
+      + {static} toResourceFromEntity(entity)
+    }
+    enum ProfileType {
+      TUTOR
+      DRIVER
+    }
+    class ProfilesApi <<api>> {
+      - profilesEndpoint
+      - studentsEndpoint
+      + getProfiles()
+      + getProfileById(id)
+      + createProfile(resource)
+      + updateProfile(id, resource)
+      + deleteProfile(id)
+      + getStudents()
+      + getStudentById(id)
+      + createStudent(resource)
+      + updateStudent(id, resource)
+      + deleteStudent(id)
+    }
+    ProfilesApi --|> BaseApi
+    class RelationshipsApi <<api>> {
+      - endpointPath
+      - relationshipsEndpoint
+      + getRelationships()
+      + getRelationshipsByTutorProfileId(tutorProfileId)
+      + getRelationshipsByStudentId(studentId)
+      + authorizeTutor(resource)
+      + revokeTutor(relationshipId, resource)
+      + requestDataDeletion(resource)
+    }
+    RelationshipsApi --|> BaseApi
+    class StudentAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResponse(response)
+      + {static} toResourceFromEntity(entity)
+      + {static} toStudentStatus(status)
+    }
+    class TutorStudentRelationshipAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource, studentId)
+      + {static} toEntitiesFromResponse(response, studentId)
+      + {static} toResourceFromEntity(entity)
+    }
+  }
+  package "Application" as profiles_application {
+    class ProfilesStore <<store>> {
+      - students
+      - profiles
+      - errors
+      - studentsLoading
+      - profilesLoading
+      - studentsLoaded
+      - profilesLoaded
+      - studentsCount
+      - activeStudentsCount
+      - profilesCount
+      - tutors
+      - drivers
+      - tutorsCount
+      - driversCount
+      - visibleStudents
+      + fetchStudents()
+      + getStudentById()
+      + addStudent()
+      + updateStudent()
+      + deleteStudent()
+      + fetchProfiles()
+      + getProfileById()
+      + addProfile()
+      + updateProfile()
+      + deleteProfile()
+      + clearErrors()
+    }
+    class RelationshipsStore <<store>> {
+      - relationships
+      - errors
+      - relationshipsLoading
+      - relationshipsLoaded
+      - authorizedRelationships
+      - authorizedCount
+      + requestDataDeletion()
+      + fetchRelationships()
+      + studentIdsForTutor()
+      + relationshipsOfStudent()
+      + isAuthorized()
+      + authorizeTutor()
+      + revokeTutor()
+      + clearErrors()
+    }
+  }
+  package "Presentation" as profiles_presentation {
+    class ProfileDetailView <<component>>
+    class ProfileFormView <<component>>
+    class StudentDetailView <<component>>
+    class StudentFormView <<component>>
+    class StudentListView <<component>>
+  }
+}
+
+package "Vehicle & Credential Management Bounded Context" as vehicles {
+  package "Domain" as vehicles_domain {
+    class Credential <<value object>> {
+      - type
+      - number
+      - expiresAt
+      - verificationStatus
+      - verificationSource
+      - verifiedAt
+      + isExpired: getter
+      + isVerified: getter
+      + isPending: getter
+      + displayStatus: getter
+      + withVerification(verified, source)
+      + asPending()
+      + withDeclaredData(number, expiresAt)
+    }
+    enum CredentialType {
+      SOAT
+      CITV
+      DRIVER_LICENSE
+    }
+    enum VerificationStatus {
+      PENDING
+      VERIFIED
+      FAILED
+    }
+    enum CredentialDisplayStatus {
+      EXPIRED
+      PENDING
+      VERIFIED
+      FAILED
+    }
+    class Vehicle <<entity>> {
+      - id
+      - brand
+      - model
+      - licensePlate
+      - capacity
+      - year
+      - status
+      - driverName
+      - credentials
+      + displayName: getter
+      + isActive: getter
+      + expiredCredentials: getter
+      + pendingCredentials: getter
+      + hasAllCredentialsVerified: getter
+      + credentialOfType(type)
+    }
+  }
+  package "Infrastructure" as vehicles_infrastructure {
+    class VehicleAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResources(resources)
+      + {static} toResourceFromEntity(entity)
+    }
+    class VehiclesApi <<api>> {
+      - vehiclesEndpoint
+      + getVehicles()
+      + getVehicleById(id)
+      + createVehicle(resource)
+      + updateVehicle(id, resource)
+      + deleteVehicle(id)
+    }
+    VehiclesApi --|> BaseApi
+  }
+  package "Application" as vehicles_application {
+    class VehicleStore <<store>> {
+      - vehicles
+      - loading
+      - loaded
+      - errors
+      - vehiclesCount
+      - activeVehiclesCount
+      + fetchVehicles()
+      + getVehicleById()
+      + addVehicle()
+      + updateVehicle()
+      + deleteVehicle()
+      + clearErrors()
+    }
+  }
+  package "Presentation" as vehicles_presentation {
+    class DriverInformationView <<component>>
+    class VehicleFormView <<component>>
+    class VehicleListView <<component>>
+  }
+}
+
+package "Route & Trip Planning Bounded Context" as routes {
+  package "Domain" as routes_domain {
+    class ScheduledDay <<value object>> {
+      - day
+      - departureTime
+      + isComplete: getter
+      + is(day)
+      + leavingAt(departureTime)
+    }
+    class RouteSchedule <<value object>> {
+      - entries
+      - size
+      + isEmpty: getter
+      + days: getter
+      + isConfirmed: getter
+      + includes(day)
+      + departureTimeOn(day)
+      + with(day, departureTime)
+      + without(day)
+      + toArray()
+      + toJSON()
+    }
+    enum RouteStatus {
+      CONFIGURABLE
+      PUBLISHED
+    }
+    enum RouteShift {
+      MORNING
+      AFTERNOON
+    }
+    enum GeocodingStatus {
+      PENDING_VALIDATION
+    }
+    class RouteStop <<entity>> {
+      - id
+      - position
+      - address
+      - studentId
+      - studentName
+      - geocodingStatus
+      + hasValidAddress: getter
+      + hasStudent: getter
+      + isAddressPendingValidation: getter
+      + serves(studentId)
+      + relocateTo(address)
+      + assignTo(studentId, studentName)
+      + release()
+    }
+    class Route <<entity>> {
+      - id
+      - code
+      - name
+      - driverName
+      - driverProfileId
+      - vehicleLabel
+      - vehicleId
+      - shift
+      - departureTime
+      - status
+      - stops
+      - schedule
+      + isEditable: getter
+      + isPublished: getter
+      + hasValidIdentification: getter
+      + hasValidStops: getter
+      + hasUniqueStudents: getter
+      + assignedStudentCount: getter
+      + firstStop: getter
+      + canBePublished: getter
+      + findStop(stopId)
+      + serves(studentId)
+      + renumberStops()
+      + update(name, driverName, vehicleLabel, shift, departureTime)
+      + addStop(address)
+      + removeStop(stopId)
+      + moveStop(stopId, offset)
+      + assignStudent(stopId, studentId, studentName)
+      + releaseStudent(stopId)
+      + scheduleDay(day, departureTime)
+      + unscheduleDay(day)
+      + publish()
+    }
+  }
+  package "Infrastructure" as routes_infrastructure {
+    class RouteCsharpAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResources(resources)
+      + {static} toResourceFromEntity(entity)
+      + {static} toStudentAssignments(entity)
+    }
+    class RouteDemoApi <<api>> {
+      ' in-memory fallback, used only when VITE_ROUTE_API_CONTRACT is not "dotnet"
+    }
+    class RouteAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResources(resources)
+      + {static} toResourceFromEntity(entity)
+      + {static} toStudentAssignments(entity)
+    }
+    class RoutesApi <<api>> {
+      + list()
+      + getById(id)
+      + create(payload)
+      + update(id, payload)
+      + remove(id)
+      + students()
+      + vehicles()
+      + assignStudent(routeId, stopId, studentId)
+      + unassignStudent(routeId, stopId)
+      + replaceAssignments(routeId, assignments)
+      + publish(id)
+    }
+  }
+  package "Application" as routes_application {
+    class RouteCrudStore <<store>> {
+      - routes
+      - studentOptions
+      - studentError
+      - studentsLoading
+      - vehicleOptions
+      - vehicleError
+      - vehiclesLoading
+      - selectedRouteId
+      - selectedRoute
+      - lastSavedId
+      - loading
+      - saving
+      - error
+      + load()
+      + loadStudents()
+      + loadVehicles()
+      + getDetails()
+      + save()
+      + publish()
+      + remove()
+    }
+  }
+  package "Presentation" as routes_presentation {
+    class RouteConfigurationView <<component>>
+  }
+}
+
+package "Trip Execution & Monitoring Bounded Context" as trips {
+  package "Domain" as trips_domain {
+    class StopPassenger <<value object>> {
+      - id
+      - fullName
+      + is(studentId)
+    }
+    enum TripStatus {
+      SCHEDULED
+      IN_PROGRESS
+      COMPLETED
+      CANCELLED
+    }
+    enum TripStopStatus {
+      PENDING
+      CONFIRMED
+      SKIPPED
+    }
+    enum TripShift {
+      MORNING
+      AFTERNOON
+    }
+    enum StudentJourneyStatus {
+      SCHEDULED
+      IN_PROGRESS
+      STOP_SERVED
+      NOT_BOARDED
+      TRIP_COMPLETED
+      NOT_APPLICABLE
+    }
+    class TripStop <<entity>> {
+      - id
+      - position
+      - address
+      - scheduledTime
+      - status
+      - confirmedAt
+      - students
+      + isPending: getter
+      + isResolved: getter
+      + studentCount: getter
+      + studentNames: getter
+      + servesStudent(studentId)
+    }
+    class Trip <<entity>> {
+      - id
+      - routeName
+      - routeCode
+      - shift
+      - serviceDate
+      - status
+      - driverName
+      - vehiclePlate
+      - startedAt
+      - completedAt
+      - stops
+      - stopCount
+      - resolvedStopCount
+      + isScheduled: getter
+      + isInProgress: getter
+      + isCompleted: getter
+      + isCancelled: getter
+      + progressLabel: getter
+      + progress: getter
+      + allStopsResolved: getter
+      + nextStop: getter
+      + canStart: getter
+      + canComplete: getter
+      + canCancel: getter
+      + stopForStudent(studentId)
+      + journeyStatusForStudent(studentId)
+      + cancel()
+    }
+  }
+  package "Infrastructure" as trips_infrastructure {
+    class RoutesContextFacade <<facade>> {
+      + {static} publishedRoutes()
+    }
+    class TripAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResources(resources)
+      + {static} toResourceFromEntity(entity)
+    }
+    class TripsApi <<api>> {
+      - tripsEndpoint
+      + getTrips()
+      + getTripById(id)
+      + generateTrip(resource)
+      + updateTrip(id, resource)
+    }
+    TripsApi --|> BaseApi
+  }
+  package "Application" as trips_application {
+    class TripStore <<store>> {
+      - trips
+      - loading
+      - loaded
+      - errors
+      - tripsCount
+      - activeTrip
+      - upcomingTrip
+      - currentTrip
+      - authorizedStudentIds
+      - tripsForTutor
+      + fetchTrips()
+      + getTripById()
+      + startTrip()
+      + confirmStop()
+      + skipStop()
+      + completeTrip()
+      + cancelTrip()
+      + publishedRoutes()
+      + generateTrip()
+      + clearErrors()
+    }
+  }
+  package "Presentation" as trips_presentation {
+    class GenerateTripDialog <<component>>
+    class TripExecutionView <<component>>
+    class TripListView <<component>>
+    class TripStatusView <<component>>
+  }
+}
+
+package "Alerting & Incident Management Bounded Context" as alerting {
+  package "Domain" as alerting_domain {
+    class Delay <<entity>> {
+      - id
+      - cause
+      - priority
+      - magnitude
+      - studentIds
+      - createdAt
+    }
+    class Incident <<entity>> {
+      - id
+      - title
+      - message
+      - priority
+      - studentIds
+      - resolved
+      - resolvedAt
+      - createdAt
+      + markAsResolved()
+    }
+    enum NotificationCategory {
+      GENERAL
+      STUDENT_JOURNEY
+    }
+    enum NotificationType {
+      INFO
+      SUCCESS
+      IMPORTANT
+      WARNING
+    }
+    enum NotificationPriority {
+      REGULAR
+      CRITICAL
+    }
+    enum JourneyEvent {
+      ROUTE_PUBLISHED
+      TRIP_PLANNED
+      TRIP_STARTED
+      STOP_SERVED
+      ABSENT
+      STUDENT_ARRIVED
+      TRIP_CANCELLED
+      TRIP_COMPLETED
+    }
+    class Notification <<entity>> {
+      - id
+      - category
+      - type
+      - priority
+      - title
+      - message
+      - createdAt
+      - readAt
+      - routeId
+      - tripId
+      - studentId
+      - recipientProfileId
+      - journeyEvent
+      + isRead: getter
+      + isCritical: getter
+      + isJourney: getter
+      + {static} forJourneyEvent(event, title, message, tripId, routeId, studentId, recipientProfileId)
+    }
+  }
+  package "Infrastructure" as alerting_infrastructure {
+    class DelayAssembler <<assembler>> {
+      + {static} toEntityFormResource(resource)
+      + {static} toEntitiesFromResponse(response)
+    }
+    class IncidentsApi <<api>> {
+      - delaysEndpoint
+      - incidentsEndpoint
+      + getIncidents()
+      + getIncidentById(id)
+      + createIncident(resource)
+      + updateIncident(resource)
+      + deleteIncident(id)
+      + getDelays()
+      + getDelayById(id)
+      + createDelay(resource)
+      + updateDelay(resource)
+      + deleteDelay(id)
+    }
+    IncidentsApi --|> BaseApi
+    class IncidentAssembler <<assembler>> {
+      + {static} toEntityFormResource(resource)
+      + {static} toEntitiesFromResponse(response)
+    }
+    class NotificationApi <<api>> {
+      - notificationsEndpoint
+      + getNotifications()
+      + createNotification(resource)
+      + markAsRead(id)
+    }
+    NotificationApi --|> BaseApi
+    class NotificationAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResources(resources)
+      + {static} toResourceFromEntity(entity)
+    }
+  }
+  package "Application" as alerting_application {
+    class IncidentStore <<store>> {
+      - incidents
+      - delays
+      - errors
+      - incidentsLoaded
+      - delaysLoaded
+      - delaysCount
+      - incidentsCount
+      + fetchIncidents()
+      + fetchDelays()
+      + getIncidentById()
+      + getDelayById()
+      + addIncident()
+      + addDelay()
+      + updateIncident()
+      + updateDelay()
+      + deleteIncident()
+      + deleteDelay()
+    }
+    class NotificationStore <<store>> {
+      - notifications
+      - loading
+      - loaded
+      - errors
+      - notificationsCount
+      - unread
+      - unreadCount
+      - criticalUnreadCount
+      + fetchNotifications()
+      + markAsRead()
+      + announceJourneyEvent()
+      + clearErrors()
+    }
+  }
+  package "Presentation" as alerting_presentation {
+    class QuickActions <<component>>
+    class DelayFormView <<component>>
+    class IncidentFormView <<component>>
+    class NotificationListView <<component>>
+    class ReportListView <<component>>
+  }
+}
+
+package "Subscriptions & Billing Bounded Context" as billing {
+  package "Domain" as billing_domain {
+    class Plan <<entity>> {
+      - id
+      - name
+      - description
+      - referencePrice
+      - currency
+      - billingPeriodMonths
+      - vehicleLimit
+      - active
+    }
+    class Subscription <<entity>> {
+      - id
+      - planId
+      - driverProfileId
+      - status
+      - startedAt
+      - currentPeriodStart
+      - currentPeriodEnd
+      - autoRenew
+      - pausedAt
+      - cancelledAt
+      - createdAt
+    }
+  }
+  package "Infrastructure" as billing_infrastructure {
+    class PlanAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResponse(resources)
+      + {static} toResourceFromEntity(entity)
+    }
+    class SubscriptionAssembler <<assembler>> {
+      + {static} toEntityFromResource(resource)
+      + {static} toEntitiesFromResponse(resources)
+      + {static} toResourceFromEntity(entity)
+    }
+    class SubscriptionsAndBillingApi <<api>> {
+      - plansEndpoint
+      - subscriptionsEndpoint
+      + getPlans()
+      + getPlan(id)
+      + createPlan(plan)
+      + updatePlan(id, plan)
+      + deletePlan(id)
+      + getSubscriptions()
+      + getSubscription(id)
+      + createSubscription(subscription)
+      + updateSubscription(id, subscription)
+      + deleteSubscription(id)
+    }
+    SubscriptionsAndBillingApi --|> BaseApi
+  }
+  package "Application" as billing_application {
+    class SubscriptionsAndBillingStore <<store>> {
+      - plans
+      - subscriptions
+      - loading
+      - saving
+      - error
+      + loadData()
+      + addPlan()
+      + updatePlan()
+      + deletePlan()
+      + addSubscription()
+      + updateSubscription()
+      + deleteSubscription()
+    }
+  }
+  package "Presentation" as billing_presentation {
+    class PlanListView <<component>>
+    class SubscriptionFormView <<component>>
+    class SubscriptionListView <<component>>
+  }
+}
+
+package "Shared" as shared {
+  package "Domain" as shared_domain {
+    enum AccessRole {
+      DRIVER
+      TUTOR
+    }
+    class ModuleCatalog <<domain>> {
+      + moduleCatalog
+      + modulesForRole
+    }
+  }
+  package "Infrastructure" as shared_infrastructure {
+    class BaseApi <<api>> {
+      - http
+    }
+    class BaseEndpoint <<module>> {
+      - http
+      - endpoint
+      + getAll()
+      + getById(id)
+      + create(resource)
+      + update(id, resource)
+      + delete(id)
+    }
+  }
+  package "Application" as shared_application {
+    class AccessProfileStore <<store>> {
+      - role
+      - profileId
+      - hasProfile
+      - hasIdentity
+      - isDriver
+      - isTutor
+      - descriptor
+      - landingPath
+      + selectRole()
+      + selectProfile()
+      + clearProfile()
+    }
+  }
+  package "Presentation" as shared_presentation {
+    class FooterContent <<component>>
+    class LanguageSwitcher <<component>>
+    class Layout <<component>>
+    class AccessGuard <<guard>> {
+      + registerAccessGuard
+    }
+    class AccessView <<component>>
+    class HomeView <<component>>
+    class PageNotFoundView <<component>>
+  }
+}
+
+' Relationships derived from each module's imports
+AccessGuard --> AccessProfileStore
+AccessGuard --> AccessRole
+AccessGuard --> AuthStore
+AccessGuard --> ModuleCatalog
+AccessProfileStore --> AccessRole
+AccessView --> AuthStore
+AccessView --> LanguageSwitcher
+AccessView --> RegisterForm
+AccessView --> SignInForm
+AuthStore --> AccessProfileStore
+AuthStore --> AuthenticatedUser
+AuthStore --> AuthenticatedUserAssembler
+AuthStore --> IamApi
+AuthStore --> ProfilesContextFacade
+AuthenticatedUserAssembler ..> AuthenticatedUser
+DelayAssembler ..> Delay
+DelayFormView --> Delay
+DelayFormView --> IncidentStore
+DriverInformationView --> CredentialDisplayStatus
+DriverInformationView --> VehicleStore
+GenerateTripDialog --> TripStore
+HomeView --> AccessProfileStore
+HomeView --> NotificationStore
+HomeView --> ProfilesStore
+HomeView --> QuickActions
+HomeView --> RelationshipsStore
+HomeView --> TripStore
+HomeView --> VehicleStore
+IncidentAssembler ..> Incident
+IncidentFormView --> Incident
+IncidentFormView --> IncidentStore
+IncidentStore --> DelayAssembler
+IncidentStore --> IncidentAssembler
+IncidentStore --> IncidentsApi
+IncidentsApi --> BaseEndpoint
+Layout --> AccessProfileStore
+Layout --> FooterContent
+Layout --> LanguageSwitcher
+Layout --> ModuleCatalog
+ModuleCatalog --> AccessRole
+Notification --> JourneyEvent
+Notification --> NotificationCategory
+Notification --> NotificationPriority
+Notification --> NotificationType
+NotificationApi --> BaseEndpoint
+NotificationAssembler ..> Notification
+NotificationListView --> NotificationStore
+NotificationListView --> NotificationType
+NotificationStore --> Notification
+NotificationStore --> NotificationApi
+NotificationStore --> NotificationAssembler
+PlanAssembler ..> Plan
+PlanListView --> SubscriptionsAndBillingStore
+ProfileAssembler ..> Driver
+ProfileAssembler ..> Tutor
+ProfileDetailView --> Driver
+ProfileDetailView --> ProfilesStore
+ProfileDetailView --> Tutor
+ProfileFormView --> Driver
+ProfileFormView --> ProfilesStore
+ProfileFormView --> Tutor
+ProfilesApi --> BaseEndpoint
+ProfilesContextFacade --> ProfilesApi
+ProfilesStore --> AccessProfileStore
+ProfilesStore --> Driver
+ProfilesStore --> ProfileAssembler
+ProfilesStore --> ProfilesApi
+ProfilesStore --> RelationshipType
+ProfilesStore --> RelationshipsStore
+ProfilesStore --> Student
+ProfilesStore --> StudentAssembler
+ProfilesStore --> StudentStatus
+ProfilesStore --> Tutor
+ProfilesStore --> TutorStudentRelationship
+QuickActions --> DelayFormView
+QuickActions --> IncidentFormView
+RegisterForm --> AccessProfileStore
+RegisterForm --> AuthStore
+RelationshipsApi --> BaseEndpoint
+RelationshipsStore --> AccessProfileStore
+RelationshipsStore --> RelationshipsApi
+RelationshipsStore --> TutorStudentRelationship
+RelationshipsStore --> TutorStudentRelationshipAssembler
+ReportListView --> AccessProfileStore
+ReportListView --> Incident
+ReportListView --> IncidentStore
+Route --> RouteSchedule
+Route --> RouteShift
+Route --> RouteStatus
+Route --> RouteStop
+RouteAssembler ..> Route
+RouteAssembler ..> RouteStatus
+RouteConfigurationView --> RouteCrudStore
+RouteCrudStore --> Route
+RouteCrudStore --> RoutesApi
+RouteCsharpAssembler ..> Route
+RouteStop --> GeocodingStatus
+RoutesApi --> RouteAssembler
+RoutesApi --> RouteCsharpAssembler
+RoutesApi --> RouteDemoApi
+RoutesContextFacade --> RoutesApi
+SignInForm --> AccessProfileStore
+SignInForm --> AuthStore
+StudentAssembler ..> Student
+StudentAssembler ..> StudentStatus
+StudentDetailView --> AccessProfileStore
+StudentDetailView --> ProfilesStore
+StudentDetailView --> RelationshipsStore
+StudentDetailView --> StudentStatus
+StudentFormView --> ProfilesStore
+StudentFormView --> Student
+StudentFormView --> StudentStatus
+StudentListView --> ProfilesStore
+StudentListView --> RelationshipsStore
+StudentListView --> StudentStatus
+SubscriptionAssembler ..> Subscription
+SubscriptionFormView --> Subscription
+SubscriptionFormView --> SubscriptionsAndBillingStore
+SubscriptionListView --> SubscriptionsAndBillingStore
+SubscriptionsAndBillingApi --> BaseEndpoint
+SubscriptionsAndBillingStore --> PlanAssembler
+SubscriptionsAndBillingStore --> SubscriptionAssembler
+SubscriptionsAndBillingStore --> SubscriptionsAndBillingApi
+Trip --> StudentJourneyStatus
+Trip --> TripShift
+Trip --> TripStatus
+Trip --> TripStop
+Trip --> TripStopStatus
+TripAssembler ..> Trip
+TripExecutionView --> TripStatus
+TripExecutionView --> TripStopStatus
+TripExecutionView --> TripStore
+TripListView --> GenerateTripDialog
+TripListView --> TripStatus
+TripListView --> TripStore
+TripStatusView --> RelationshipsStore
+TripStatusView --> StudentJourneyStatus
+TripStatusView --> TripStatus
+TripStatusView --> TripStopStatus
+TripStatusView --> TripStore
+TripStop --> StopPassenger
+TripStop --> TripStopStatus
+TripStore --> AccessProfileStore
+TripStore --> JourneyEvent
+TripStore --> NotificationStore
+TripStore --> RelationshipsStore
+TripStore --> RoutesContextFacade
+TripStore --> TripAssembler
+TripStore --> TripsApi
+TripsApi --> BaseEndpoint
+TutorStudentRelationshipAssembler ..> AuthorizationStatus
+TutorStudentRelationshipAssembler ..> RelationshipType
+TutorStudentRelationshipAssembler ..> TutorStudentRelationship
+Vehicle --> Credential
+VehicleAssembler ..> Vehicle
+VehicleFormView --> Credential
+VehicleFormView --> CredentialType
+VehicleFormView --> Vehicle
+VehicleFormView --> VehicleStore
+VehicleListView --> VehicleStore
+VehicleStore --> VehicleAssembler
+VehicleStore --> VehiclesApi
+VehiclesApi --> BaseEndpoint
+@enduml
