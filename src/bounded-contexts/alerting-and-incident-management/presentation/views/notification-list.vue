@@ -64,6 +64,14 @@ onMounted(() => notifications.fetchNotifications())
       </div>
       <div class="notices-actions">
         <pv-button
+            :label="t('reports.open_link')"
+            icon="pi pi-exclamation-triangle"
+            severity="secondary"
+            outlined
+            size="small"
+            @click="$router.push({ name: 'alerting-reports' })"
+        />
+        <pv-button
             :label="onlyUnread ? t('notifications.filter.unread') : t('notifications.filter.all')"
             :icon="onlyUnread ? 'pi pi-filter-fill' : 'pi pi-filter'"
             severity="secondary"
